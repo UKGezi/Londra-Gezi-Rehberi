@@ -1,6 +1,6 @@
 // Çevrimdışı çalışma: uygulama dosyalarını telefonda saklar.
 // İçeriği güncellediğinde aşağıdaki sürüm numarasını bir artır (v2, v3...).
-const CACHE = "gizli-londra-v1";
+const CACHE = "gizli-londra-v2";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
