@@ -44,7 +44,7 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800;text
     <svg class="roundel" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#dc241f"/><path d="M60 330 C140 300 200 360 270 330 S400 300 452 325" fill="none" stroke="#9cc3e6" stroke-width="26" stroke-linecap="round"/><path d="M256 96c-62 0-110 48-110 108 0 82 110 196 110 196s110-114 110-196c0-60-48-108-110-108z" fill="#fff"/><circle cx="256" cy="204" r="44" fill="#0019a8"/></svg>
     <div>
       <h1>Londra'nın gizli tarihi</h1>
-      <p class="sub">UK Gezi · 26 yer, Roma'dan bugüne</p>
+      <p class="sub">UK Gezi · <span id="cnt">37</span> yer, Roma'dan bugüne</p>
     </div>
   </div>
   <div class="stat" id="stat"></div>
@@ -99,8 +99,15 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800;text
 .meta{font-size:14px;color:var(--mute);margin-top:2px}
 .tags{font-size:13px;margin-top:6px;color:var(--red);font-weight:600}
 .empty{color:var(--mute);padding:24px 0}
+.list.route{grid-template-columns:minmax(0,1fr);max-width:720px;gap:0}
+.walk{color:var(--mute);font-size:14px;padding:6px 0 6px 30px;border-left:3px dashed var(--red);margin-left:18px}
+.rinfo{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;max-width:720px}
+.rinfo h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+.rinfo p{margin:0;color:var(--mute);font-size:15px}
+.stop{display:inline-block;background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px;margin-left:4px}
 </style>
 <section class="band" style="padding-top:8px">
+  <div id="rinfo"></div>
   <div class="list" id="list"></div>
 </section>
 
@@ -133,7 +140,7 @@ const ERAS=["Roma","Orta Çağ","Tudor ve Stuart","Georgian dönemi","Viktorya d
 const P=[
 ["Tower of London",51.5081,-0.0759,"u","Orta Çağ","1078","Fatih William, Londralıları korkutmak ve kenti kontrol etmek için Beyaz Kule'yi 1078'de yaptırmaya başladı. Yüzyıllar boyunca saray, hapishane ve idam yeri oldu; Henry VIII'in eşi Anne Boleyn burada idam edildi. Bugün Taç Mücevherleri burada sergileniyor.","Efsaneye göre kuzgunlar kaleyi terk ederse krallık çöker; bu yüzden her zaman en az altı kuzgun tutulur.","Tower Hill"],
 ["Westminster Abbey",51.4993,-0.1273,"u","Orta Çağ","1245","Hükümdar Edward'ın kilisesi 1065'te kutsandı, 1066'dan beri neredeyse bütün İngiliz kralları burada taç giydi. Bugünkü Gotik yapıya 1245'te Henry III başladı. Newton ve Darwin gibi isimler burada gömülü.","Şairler Köşesi'nde Chaucer'dan Dickens'a kadar yazarların mezar ve anıtları var.","Westminster"],
-["Parlamento ve Big Ben",51.5007,-0.1246,"u","Viktorya dönemi","1859","Eski Westminster Sarayı 1834'te büyük bir yangında neredeyse tamamen yandı. Yerine Charles Barry ve Augustus Pugin bugünkü Neo-Gotik sarayı yaptı; saat kulesi 1859'da çalışmaya başladı.","Big Ben aslında kulenin değil içindeki büyük çanın adı; kule 2012'den beri Elizabeth Tower olarak anılıyor.","Westminster"],
+["Westminster Sarayı (Parlamento)",51.4995,-0.1248,"u","Viktorya dönemi","1834","Eski Westminster Sarayı 1834'teki büyük yangında neredeyse tamamen yandı. Yerine Charles Barry ve Augustus Pugin bugünkü Neo-Gotik sarayı yaptı. Yangından kurtulan Westminster Hall ise 1097'den kalma ve sarayın en eski bölümü.","Parlamento'yu rehberli turla gezebilir ya da oturumları ücretsiz izleyebilirsiniz; tarihleri resmi sitesinden kontrol edin.","Westminster"],
 ["St Paul's Katedrali",51.5138,-0.0984,"u","Tudor ve Stuart","1710","Eski katedral 1666 Büyük Londra Yangını'nda yandı. Christopher Wren'in tasarladığı yeni kubbeli katedral 1675'te başladı, 1710'da tamamlandı. 1940'taki Blitz bombardımanında dumanların içinde ayakta kalan fotoğrafı direnişin simgesi oldu.","Fısıltı Galerisi'nde duvara fısıldayan bir ses kubbenin öbür ucundan duyulur.","St Paul's"],
 ["Tower Bridge",51.5055,-0.0754,"u","Viktorya dönemi","1894","Nehir trafiği bölünmesin diye açılır kapanır köprü olarak tasarlandı ve 1894'te açıldı. Gotik görünümlü kulelerin içinde çelik bir iskelet vardır.","Üst geçitte cam zeminden aşağıdaki trafiği izleyebilirsiniz.","Tower Hill"],
 ["British Museum",51.5194,-0.1270,"u","Georgian dönemi","1753","Doktor Hans Sloane'un koleksiyonuyla 1753'te kuruldu, 1759'da halka açıldı. Dünyanın ilk ulusal halk müzelerinden biridir.","Giriş ücretsizdir; Rosetta Taşı'nı sabah erken saatte görmek kalabalıktan kurtarır.","Tottenham Court Road"],
@@ -156,9 +163,23 @@ const P=[
 ["Abbey Road Yaya Geçidi",51.5320,-0.1779,"h","20. yüzyıl","1969","Ünlü stüdyonun önündeki bu yaya geçidi, 1969'da çekilen bir albüm kapağıyla dünyaca tanındı ve 2010'da koruma altına alındı.","Gerçek bir yol; fotoğraf çekerken trafiğe dikkat edin.","St John's Wood"],
 ["Winchester Sarayı Kalıntısı",51.5071,-0.0919,"h","Orta Çağ","1100'ler","Winchester piskoposlarının 12. yüzyıldan kalma sarayının kalıntısı. Büyük salonun 14. yüzyıldan kalma gül penceresi hâlâ duvarda duruyor.","Borough Market'e yürürken Clink Street'te, sokaktan ücretsiz görülür.","London Bridge"],
 ["Fournier Street",51.5195,-0.0725,"h","Georgian dönemi","1720'ler","1720'lerde yapılan bu evlerde Fransa'dan kaçan Huguenot ipek dokumacıları yaşadı. Köşedeki bina 1743'te Huguenot kilisesi olarak yapıldı, sonra sinagog, bugün cami oldu.","Çatı katlarındaki geniş pencereler dokuma tezgâhlarına ışık alsın diye yapılmış.","Liverpool Street"],
-["Battersea Power Station",51.4817,-0.1445,"u","20. yüzyıl","1933","Kırmızı telefon kulübesini de tasarlayan Giles Gilbert Scott'un katkısıyla iki aşamada (1929–1955) yapıldı. 1983'te kapandı, 2022'de alışveriş ve yaşam alanı olarak yeniden açıldı.","Bacadaki asansörle (Lift 109) tepeye çıkıp manzarayı izleyebilirsiniz.","Battersea Power Station"]
+["Battersea Power Station",51.4817,-0.1445,"u","20. yüzyıl","1933","Kırmızı telefon kulübesini de tasarlayan Giles Gilbert Scott'un katkısıyla iki aşamada (1929–1955) yapıldı. 1983'te kapandı, 2022'de alışveriş ve yaşam alanı olarak yeniden açıldı.","Bacadaki asansörle (Lift 109) tepeye çıkıp manzarayı izleyebilirsiniz.","Battersea Power Station"],
+["Hyde Park Corner ve Apsley House",51.5034,-0.1516,"u","Georgian dönemi","1778","Hyde Park Corner, Londra'ya batıdan girilen büyük kavşaktır. Köşedeki Apsley House, Waterloo'da Napolyon'u yenen Wellington Dükü'nün eviydi; şehre girerken geçilen ilk ev olduğu için 'Londra 1 Numara' diye anılır.","Apsley House bugün müze; merdiven boşluğunda Napolyon'un dev mermer heykeli duruyor.","Hyde Park Corner"],
+["Wellington Arch",51.5025,-0.1508,"u","Georgian dönemi","1830","Decimus Burton'ın tasarladığı kemer 1826–1830 arasında Buckingham Sarayı'na görkemli bir giriş olarak yapıldı. Tepesindeki dört atlı savaş arabası heykeli 1912'de eklendi.","İçi küçük bir müze; balkonundan Hyde Park Corner ve saray bahçelerine bakabilirsiniz.","Hyde Park Corner"],
+["Green Park",51.5040,-0.1420,"u","Tudor ve Stuart","1668","Kral Charles II, Hyde Park'tan St James's Park'a kraliyet arazisinden çıkmadan yürüyebilmek için bu araziyi 1668'de çevirtti. Efsaneye göre kraliçe, kocasının burada başka bir kadına çiçek topladığını öğrenince tüm çiçekleri söktürdü; parkta bugün de çiçek tarhı yok.","Baharda yaklaşık bir milyon nergis açar; kraliyet top atışları da bu parkta yapılır.","Green Park"],
+["St James's Sarayı",51.5046,-0.1376,"u","Tudor ve Stuart","1531","Henry VIII bu sarayı 1530'larda eski bir cüzzamlılar hastanesinin yerine yaptırdı. Kraliyet sarayının resmi merkezi sayılır; yabancı büyükelçiler hâlâ 'St James's Sarayı'na' atanır ve yeni hükümdar buradan ilan edilir.","Halka kapalı, ama Pall Mall tarafındaki kırmızı tuğlalı Tudor kapısı ve nöbetçiler fotoğraf için çok iyi.","Green Park"],
+["St James's Park ve pelikanlar",51.5025,-0.1340,"u","Tudor ve Stuart","1664","Londra'nın en eski kraliyet parkı; Henry VIII'in av alanıydı, Charles II yeniden düzenletti. Pelikanlar 1664'te Rus büyükelçisinin Charles II'ye hediyesi olarak geldi ve 2026'da parkta ilk kez pelikan yavruları doğdu.","Pelikanlar her gün 14.30 civarında Duck Island yakınında beslenir. Mavi Köprü'den hem Buckingham Sarayı'nı hem Whitehall çatılarını görürsünüz.","St James's Park"],
+["Scotland Yard",51.5035,-0.1240,"u","Georgian dönemi","1829","Londra Polisi (Metropolitan Police) 1829'da Robert Peel tarafından kuruldu. İlk merkezin arka kapısı 'Great Scotland Yard' adlı sokağa açıldığı için isim buradan gelir. Merkez birkaç kez taşındı; 2016'dan beri Thames kıyısındaki bu binada.","İçeri girilemez; binanın önündeki dönen 'New Scotland Yard' tabelası klasik fotoğraf noktası.","Westminster"],
+["10 Numara Downing Street",51.5034,-0.1276,"u","Georgian dönemi","1735","Sokak 1680'lerde George Downing tarafından yaptırıldı. Kral George II evi 1735'te Robert Walpole'a verdi; o günden beri İngiltere başbakanlarının resmi konutu.","Sokak demir kapılarla kapalı; ünlü siyah kapıyı Whitehall'daki kapıların arasından uzaktan görebilirsiniz.","Westminster"],
+["Whitehall ve Bakanlıklar",51.5045,-0.1260,"u","Tudor ve Stuart","1622","Whitehall adını, 1698'de yanana kadar kralların ana konutu olan Whitehall Sarayı'ndan alır. Saraydan ayakta kalan tek bölüm 1622 tarihli Banqueting House; Kral Charles I 1649'da bunun önünde idam edildi. Bugün cadde boyunca bakanlık binaları ve I. Dünya Savaşı anıtı Cenotaph var.","Banqueting House'un tavan resimleri Rubens'in eseri; içeri girilebilir.","Westminster"],
+["Horse Guards (Kraliyet Atlı Muhafızları)",51.5048,-0.1272,"u","Georgian dönemi","1750'ler","Kraliyet atlı muhafızları 1660'tan beri burada nöbet tutuyor; bugünkü bina 1750'lerde yapıldı. Arkadaki Horse Guards Parade meydanında her haziran kralın resmi doğum günü töreni (Trooping the Colour) yapılır.","Atlı nöbetçiler her gün 10.00–16.00 arası kapıda, saat başı değişir; 16.00'da kısa bir teftiş töreni olur. Büyük nöbet değişimi programı değişebilir, gitmeden kontrol edin.","Westminster"],
+["Big Ben (Elizabeth Tower)",51.5007,-0.1246,"u","Viktorya dönemi","1859","Parlamentonun saat kulesi 1859'da çalışmaya başladı. Big Ben aslında kulenin değil içindeki büyük çanın adı; kule 2012'den beri Elizabeth Tower olarak anılıyor ve 2017–2022 arasında büyük bir restorasyondan geçti.","En iyi fotoğraf açısı Westminster Köprüsü'nün ortası ya da nehrin karşı kıyısı.","Westminster"],
+["London Eye",51.5033,-0.1196,"u","20. yüzyıl","2000","Milenyum kutlamaları için yapılan dönme dolap 2000'de açıldı. Aslında birkaç yıllığına kurulacaktı ama çok sevilince kalıcı oldu. 135 metre yüksekliğinde ve tam bir tur yaklaşık 30 dakika sürüyor.","Bileti internetten önceden alın; gün batımı turu en güzel manzarayı verir.","Waterloo"]
 ].map((a,i)=>({id:i+1,name:a[0],lat:a[1],lng:a[2],kind:a[3],era:a[4],year:a[5],text:a[6],tip:a[7],tube:a[8]}));
 
+const WALK={name:"Westminster Yürüyüşü",stops:[27,28,29,7,30,31,8,35,34,33,2,3,36,32,37]};
+const dist=(a,b)=>{const R=6371000,t=Math.PI/180,dl=(b.lat-a.lat)*t,dg=(b.lng-a.lng)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))*1.25};
+const mins=m=>Math.max(1,Math.round(m/80));
 const VIEWS={all:[[51.470,-0.185],[51.570,0.005]],city:[[51.503,-0.115],[51.522,-0.066]],west:[[51.493,-0.150],[51.522,-0.108]]};
 let store={};try{store=JSON.parse(localStorage.getItem("lgt")||"{}")}catch(e){}
 const route=new Set(store.r||[]),done=new Set(store.d||[]);
@@ -172,6 +193,7 @@ const layer=L.layerGroup().addTo(map);let meMk=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cls=p=>(done.has(p.id)?"done":p.kind==="h"?"hidden":"");
 function match(p){
+  if(kind==="w")return WALK.stops.includes(p.id);
   if(kind==="u"&&p.kind!=="u")return false;
   if(kind==="h"&&p.kind!=="h")return false;
   if(kind==="r"&&!route.has(p.id))return false;
@@ -181,18 +203,31 @@ function match(p){
 }
 function drawMap(){
   layer.clearLayers();
+  if(kind==="w")L.polyline(WALK.stops.map(id=>{const p=P.find(x=>x.id===id);return[p.lat,p.lng]}),{color:"#dc241f",weight:4,dashArray:"8 8",opacity:.8}).addTo(layer);
   P.filter(match).forEach(p=>{
-    const ic=L.divIcon({className:"",html:`<span class="mk ${cls(p)} ${sel===p.id?"sel":""}">${p.id}</span>`,iconSize:[30,30],iconAnchor:[15,15]});
+    const lab=kind==="w"?WALK.stops.indexOf(p.id)+1:p.id;
+    const ic=L.divIcon({className:"",html:`<span class="mk ${cls(p)} ${sel===p.id?"sel":""}">${lab}</span>`,iconSize:[30,30],iconAnchor:[15,15]});
     L.marker([p.lat,p.lng],{icon:ic,title:p.name,keyboard:true,zIndexOffset:sel===p.id?1000:0}).on("click",()=>open(p.id)).addTo(layer);
   });
 }
 function drawList(){
+  const L2=document.getElementById("list"),ri=document.getElementById("rinfo");
+  if(kind==="w"){
+    const st=WALK.stops.map(id=>P.find(x=>x.id===id));let tot=0;
+    const html=st.map((p,i)=>{let w="";if(i){const d=dist(st[i-1],p);tot+=d;w=`<div class="walk">↓ yaklaşık ${mins(d)} dk yürüyüş</div>`}return w+`<button class="item" data-id="${p.id}"><span class="num ${cls(p)}">${i+1}</span><span><h3>${esc(p.name)}</h3><div class="meta">${esc(p.era)} · ${esc(p.year)}</div>${done.has(p.id)?'<div class="tags">Gittim ✓</div>':""}</span></button>`}).join("");
+    const left=st.filter(p=>!done.has(p.id)).length;
+    ri.innerHTML=`<div class="rinfo"><h2>🚶 ${WALK.name}</h2><p>${st.length} durak · yaklaşık ${(tot/1000).toFixed(1)} km · durmadan yürüyüş ${Math.round(tot/80/5)*5} dk. Duraklarla birlikte rahat 3–4 saat. Hyde Park Corner'dan başlar, London Eye'da biter.${left<st.length?` Kalan durak: <b>${left}</b>.`:""}</p></div>`;
+    L2.className="list route";L2.innerHTML=html;
+    document.getElementById("stat").innerHTML=`<b>${done.size}</b>/${P.length} yer gezildi · rotada <b>${route.size}</b>`;
+    return;
+  }
+  ri.innerHTML="";L2.className="list";
   const items=P.filter(match);
   document.getElementById("list").innerHTML=items.length?items.map(p=>`<button class="item" data-id="${p.id}"><span class="num ${cls(p)}">${p.id}</span><span><h3>${esc(p.name)}</h3><div class="meta">${esc(p.era)} · ${esc(p.year)} · ${esc(p.tube)}</div><div class="tags">${p.kind==="h"?"Gizli köşe":"Ünlü simge"}${route.has(p.id)?" · Rotamda":""}${done.has(p.id)?" · Gittim":""}</div></span></button>`).join(""):`<p class="empty">Bu filtrelerle yer bulunamadı.${kind==="r"?" Bir yerin kartından “Rotama ekle”ye dokunarak rotanı oluştur.":""}</p>`;
   document.getElementById("stat").innerHTML=`<b>${done.size}</b>/${P.length} yer gezildi · rotada <b>${route.size}</b>`;
 }
 function chips(){
-  const K=[["all","Hepsi"],["u","Ünlü simgeler"],["h","Gizli köşeler"],["r","Rotam"]];
+  const K=[["w","🚶 Westminster Yürüyüşü"],["all","Hepsi"],["u","Ünlü simgeler"],["h","Gizli köşeler"],["r","Rotam"]];
   document.getElementById("kinds").innerHTML=K.map(k=>`<button class="chip" data-k="${k[0]}" aria-pressed="${kind===k[0]}">${k[1]}${k[0]==="r"?` (${route.size})`:""}</button>`).join("");
   document.getElementById("eras").innerHTML=[["all","Tüm dönemler"],...ERAS.map(e=>[e,e])].map(e=>`<button class="chip" data-e="${e[0]}" aria-pressed="${era===e[0]}">${e[1]}</button>`).join("");
 }
@@ -201,14 +236,17 @@ const sheet=document.getElementById("sheet");
 function open(id){
   sel=id;const p=P.find(x=>x.id===id);
   const maps=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
-  document.getElementById("sh-body").innerHTML=`<span class="year">${esc(p.year)}</span> <span class="facts">${esc(p.era)} · ${p.kind==="h"?"Gizli köşe":"Ünlü simge"}</span><h2 id="sh-title">${p.id}. ${esc(p.name)}</h2><p>${esc(p.text)}</p><p class="tip"><b>İpucu:</b> ${esc(p.tip)}</p><div class="facts">En yakın durak: <b>${esc(p.tube)}</b></div><div class="acts"><a class="go" href="${maps}" target="_blank" rel="noopener">Yol tarifi</a><button data-t="r" aria-pressed="${route.has(id)}">${route.has(id)?"Rotamda ✓":"Rotama ekle"}</button><button data-t="d" aria-pressed="${done.has(id)}">${done.has(id)?"Gittim ✓":"Gittim"}</button></div>`;
+  const ix=kind==="w"?WALK.stops.indexOf(id):-1,nx=ix>=0&&ix<WALK.stops.length-1?P.find(x=>x.id===WALK.stops[ix+1]):null;
+  const rt=ix<0?"":`<div class="rinfo" style="margin-top:14px"><p><b>Durak ${ix+1}/${WALK.stops.length}</b>${nx?` · Sonraki: ${esc(nx.name)} (yaklaşık ${mins(dist(p,nx))} dk)`:" · Rotanın son durağı. Tebrikler!"}</p>${nx?`<div class="acts"><button data-n="${nx.id}">Sonraki durak →</button><a href="https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${nx.lat},${nx.lng}&travelmode=walking" target="_blank" rel="noopener">Sonraki durağa yol tarifi</a></div>`:""}</div>`;
+  document.getElementById("sh-body").innerHTML=`<span class="year">${esc(p.year)}</span> <span class="facts">${esc(p.era)} · ${p.kind==="h"?"Gizli köşe":"Ünlü simge"}</span><h2 id="sh-title">${ix>=0?ix+1:p.id}. ${esc(p.name)}</h2><p>${esc(p.text)}</p><p class="tip"><b>İpucu:</b> ${esc(p.tip)}</p><div class="facts">En yakın durak: <b>${esc(p.tube)}</b></div><div class="acts"><a class="go" href="${maps}" target="_blank" rel="noopener">Yol tarifi</a><button data-t="r" aria-pressed="${route.has(id)}">${route.has(id)?"Rotamda ✓":"Rotama ekle"}</button><button data-t="d" aria-pressed="${done.has(id)}">${done.has(id)?"Gittim ✓":"Gittim"}</button></div>${rt}`;
   sheet.classList.add("open");drawMap();map.panTo([p.lat,p.lng]);
 }
 function close(){sheet.classList.remove("open");sel=null;drawMap()}
 document.getElementById("close").onclick=close;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close();if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest(".pin")){e.preventDefault();open(+e.target.closest(".pin").dataset.id)}});
 document.getElementById("list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)open(+b.dataset.id)});
-document.getElementById("kinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){kind=b.dataset.k;render()}});
+document.getElementById("kinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){kind=b.dataset.k;if(kind==="w")era="all";render();if(kind==="w")map.flyToBounds(L.latLngBounds(WALK.stops.map(id=>{const p=P.find(x=>x.id===id);return[p.lat,p.lng]})),{padding:[30,30],duration:.6})}});
+sheet.addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(b){sheet.scrollTop=0;open(+b.dataset.n)}});
 document.getElementById("eras").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){era=b.dataset.e;render()}});
 document.getElementById("q").addEventListener("input",e=>{q=e.target.value.trim().toLocaleLowerCase("tr");drawMap();drawList()});
 document.querySelector(".views").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;document.querySelectorAll(".views button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(b.dataset.v==="me"){locate();return}map.flyToBounds(VIEWS[b.dataset.v],{duration:.6})});
@@ -217,7 +255,7 @@ function locate(){msg.textContent="Konumun aranıyor…";map.locate({setView:tru
 map.on("locationfound",e=>{if(meMk)meMk.remove();meMk=L.marker(e.latlng,{icon:L.divIcon({className:"",html:'<span class="me"></span>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false}).addTo(map);msg.textContent="Mavi nokta senin konumun. En yakın numaraya dokun."});
 map.on("locationerror",()=>{msg.textContent="Konum alınamadı. Telefonun konum iznini açıp tekrar dene."});
 sheet.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b||sel==null)return;const s=b.dataset.t==="r"?route:done;s.has(sel)?s.delete(sel):s.add(sel);save();const id=sel;render();open(id)});
-render();
+render();document.getElementById("cnt").textContent=P.length;
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
