@@ -17,6 +17,8 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Harita karolarını saklama (telefon hafızası dolmasın)
+  if (e.request.url.includes("tile.openstreetmap.org")) return;
   // Önce internetten dene (güncel içerik), olmazsa telefondaki kopyayı kullan.
   e.respondWith(
     fetch(e.request)

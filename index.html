@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -52,17 +53,13 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800;text
 <style>
 .mapwrap{padding-top:0;padding-bottom:0}
 .map{position:relative;border-radius:18px;overflow:hidden;background:var(--land);border:1px solid var(--line);aspect-ratio:4/3;max-height:70vh;width:100%}
-.map svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-.views{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
-.views button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}
-.views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.pin{cursor:pointer}
-.pin circle{fill:var(--red);stroke:#fff}
-.pin.hidden circle{fill:#0019a8}
-.pin.done circle{fill:#7a8591}
-.pin text{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.pin.sel circle{stroke:var(--ink)}
-.lbl{fill:var(--mute);font-style:italic;text-anchor:middle;pointer-events:none}
+.map #lmap{position:absolute;inset:0;z-index:0}
+.mk{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font:800 13px/1 "Hanken Grotesk",system-ui,sans-serif;border:2.5px solid #fff;box-shadow:0 2px 6px rgb(0 0 0/.35)}
+.mk.hidden{background:#0019a8}.mk.done{background:#7a8591}
+.mk.sel{transform:scale(1.25);border-color:#14181f}
+.leaflet-div-icon{background:none;border:0}
+.me{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(26 115 232/.25)}
+.leaflet-control-attribution{font-size:11px}
 .note{font-size:13px;color:var(--mute);margin:8px 2px 0}
 .key{display:inline-flex;align-items:center;gap:5px;margin-right:12px}
 .key i{width:12px;height:12px;border-radius:50%;display:inline-block}
@@ -72,11 +69,12 @@ h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800;text
     <button data-v="all" aria-pressed="true">Tüm Londra</button>
     <button data-v="city" aria-pressed="false">City ve Southwark</button>
     <button data-v="west" aria-pressed="false">Westminster</button>
+    <button data-v="me" aria-pressed="false">📍 Konumum</button>
   </div>
   <div class="map">
-    <svg id="svg" role="img" aria-label="Londra haritası, yerler numaralı pinlerle"></svg>
+    <div id="lmap" role="region" aria-label="Londra haritası, yerler numaralı pinlerle"></div>
   </div>
-  <p class="note"><span class="key"><i style="background:#dc241f"></i>Ünlü</span><span class="key"><i style="background:#0019a8"></i>Gizli</span><span class="key"><i style="background:#7a8591"></i>Gittim</span> Stilize harita, ölçekli değildir. Yol tarifi için yerin kartındaki “Yol tarifi” düğmesini kullan.</p>
+  <p class="note"><span class="key"><i style="background:#dc241f"></i>Ünlü</span><span class="key"><i style="background:#0019a8"></i>Gizli</span><span class="key"><i style="background:#7a8591"></i>Gittim</span> <span id="mapmsg">Haritayı iki parmakla yakınlaştır. Yol tarifi için yerin kartındaki “Yol tarifi” düğmesini kullan.</span></p>
 </section>
 
 <style>
@@ -128,6 +126,7 @@ footer{color:var(--mute);font-size:13px}
 
 <footer class="band">Tarihler yaklaşık ve kaynaklara göre küçük farklılık gösterebilir. Açılış saatlerini ve bilet bilgisini gitmeden önce yerin kendi sitesinden kontrol edin.</footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const ERAS=["Roma","Orta Çağ","Tudor ve Stuart","Georgian dönemi","Viktorya dönemi","20. yüzyıl"];
@@ -160,21 +159,18 @@ const P=[
 ["Battersea Power Station",51.4817,-0.1445,"u","20. yüzyıl","1933","Kırmızı telefon kulübesini de tasarlayan Giles Gilbert Scott'un katkısıyla iki aşamada (1929–1955) yapıldı. 1983'te kapandı, 2022'de alışveriş ve yaşam alanı olarak yeniden açıldı.","Bacadaki asansörle (Lift 109) tepeye çıkıp manzarayı izleyebilirsiniz.","Battersea Power Station"]
 ].map((a,i)=>({id:i+1,name:a[0],lat:a[1],lng:a[2],kind:a[3],era:a[4],year:a[5],text:a[6],tip:a[7],tube:a[8]}));
 
-const X0=-0.195,X1=0.015,Y0=51.465,Y1=51.575,K=0.622,S=1000/((X1-X0)*K);
-const px=l=>(l-X0)*K*S, py=l=>(Y1-l)*S;
-const VIEWS={all:[Y0,Y1,X0,X1],city:[51.503,51.522,-0.115,-0.066],west:[51.493,51.522,-0.150,-0.108]};
-const RIVER=[[51.474,-0.195],[51.480,-0.183],[51.482,-0.170],[51.484,-0.150],[51.487,-0.133],[51.488,-0.124],[51.495,-0.1215],[51.501,-0.1225],[51.507,-0.120],[51.509,-0.112],[51.5097,-0.104],[51.5087,-0.094],[51.5079,-0.0877],[51.5055,-0.0754],[51.5045,-0.065],[51.507,-0.050],[51.508,-0.036],[51.504,-0.025],[51.495,-0.024],[51.486,-0.016],[51.484,-0.006],[51.489,0.003],[51.499,0.006],[51.507,0.004],[51.510,0.012]];
-const PARKS=[[51.502,51.512,-0.188,-0.152,"Hyde Park"],[51.521,51.535,-0.162,-0.145,"Regent's Park"],[51.500,51.505,-0.147,-0.130,""],[51.470,51.479,-0.006,0.006,"Greenwich Park"],[51.475,51.482,-0.165,-0.152,""],[51.553,51.572,-0.175,-0.148,"Hampstead Heath"]];
-
+const VIEWS={all:[[51.470,-0.185],[51.570,0.005]],city:[[51.503,-0.115],[51.522,-0.066]],west:[[51.493,-0.150],[51.522,-0.108]]};
 let store={};try{store=JSON.parse(localStorage.getItem("lgt")||"{}")}catch(e){}
 const route=new Set(store.r||[]),done=new Set(store.d||[]);
 const save=()=>{try{localStorage.setItem("lgt",JSON.stringify({r:[...route],d:[...done]}))}catch(e){}};
 let kind="all",era="all",q="",view="all",sel=null;
 
-const svg=document.getElementById("svg");
+const map=L.map("lmap",{zoomControl:true,attributionControl:true});
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+map.fitBounds(VIEWS.all);
+const layer=L.layerGroup().addTo(map);let meMk=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cls=p=>(done.has(p.id)?"done":p.kind==="h"?"hidden":"");
-function vb(){const[a,b,c,d]=VIEWS[view];return[px(c),py(b),px(d)-px(c),py(a)-py(b)]}
 function match(p){
   if(kind==="u"&&p.kind!=="u")return false;
   if(kind==="h"&&p.kind!=="h")return false;
@@ -184,15 +180,11 @@ function match(p){
   return true;
 }
 function drawMap(){
-  const[x,y,w,h]=vb(),k=Math.max(w/(svg.clientWidth||600),h/(svg.clientHeight||450)),r=Math.min(13*k,w*0.03),fs=12*k;
-  svg.setAttribute("viewBox",`${x} ${y} ${w} ${h}`);
-  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
-  const river=RIVER.map((p,i)=>(i?"L":"M")+px(p[1]).toFixed(1)+" "+py(p[0]).toFixed(1)).join(" ");
-  const parks=PARKS.map(p=>{const x1=px(p[2]),y1=py(p[1]),pw=px(p[3])-x1,ph=py(p[0])-y1;return `<rect x="${x1}" y="${y1}" width="${pw}" height="${ph}" rx="${Math.min(pw,ph)/3}" fill="var(--park)"/>`+(p[4]?`<text class="lbl" x="${x1+pw/2}" y="${y1+ph/2}" font-size="${fs}">${p[4]}</text>`:"")}).join("");
-  const vis=P.filter(match).map(p=>({p,x:px(p.lng),y:py(p.lat)}));
-  for(let it=0;it<30;it++)for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const A=vis[i],B=vis[j];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy),m=r*2.15;if(d<m){if(d<1e-6){dx=1;dy=0;d=1}const f=(m-d)/2/d;A.x-=dx*f;A.y-=dy*f;B.x+=dx*f;B.y+=dy*f}}
-  const pins=vis.map(({p,x:cx,y:cy})=>`<g class="pin ${cls(p)} ${sel===p.id?"sel":""}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}"><circle cx="${cx}" cy="${cy}" r="${sel===p.id?r*1.2:r}" stroke-width="${r*0.22}"/><text x="${cx}" y="${cy}" font-size="${r*1.05}">${p.id}</text></g>`).join("");
-  svg.innerHTML=`<rect x="${x-w}" y="${y-h}" width="${w*3}" height="${h*3}" fill="var(--land)"/>${parks}<path d="${river}" fill="none" stroke="var(--river)" stroke-width="${Math.max(9,w*0.016)}" stroke-linecap="round" stroke-linejoin="round"/><text class="lbl" x="${px(-0.158)}" y="${py(51.4805)}" font-size="${fs}">Thames</text>${pins}`;
+  layer.clearLayers();
+  P.filter(match).forEach(p=>{
+    const ic=L.divIcon({className:"",html:`<span class="mk ${cls(p)} ${sel===p.id?"sel":""}">${p.id}</span>`,iconSize:[30,30],iconAnchor:[15,15]});
+    L.marker([p.lat,p.lng],{icon:ic,title:p.name,keyboard:true,zIndexOffset:sel===p.id?1000:0}).on("click",()=>open(p.id)).addTo(layer);
+  });
 }
 function drawList(){
   const items=P.filter(match);
@@ -210,20 +202,22 @@ function open(id){
   sel=id;const p=P.find(x=>x.id===id);
   const maps=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
   document.getElementById("sh-body").innerHTML=`<span class="year">${esc(p.year)}</span> <span class="facts">${esc(p.era)} · ${p.kind==="h"?"Gizli köşe":"Ünlü simge"}</span><h2 id="sh-title">${p.id}. ${esc(p.name)}</h2><p>${esc(p.text)}</p><p class="tip"><b>İpucu:</b> ${esc(p.tip)}</p><div class="facts">En yakın durak: <b>${esc(p.tube)}</b></div><div class="acts"><a class="go" href="${maps}" target="_blank" rel="noopener">Yol tarifi</a><button data-t="r" aria-pressed="${route.has(id)}">${route.has(id)?"Rotamda ✓":"Rotama ekle"}</button><button data-t="d" aria-pressed="${done.has(id)}">${done.has(id)?"Gittim ✓":"Gittim"}</button></div>`;
-  sheet.classList.add("open");drawMap();
+  sheet.classList.add("open");drawMap();map.panTo([p.lat,p.lng]);
 }
 function close(){sheet.classList.remove("open");sel=null;drawMap()}
 document.getElementById("close").onclick=close;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close();if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest(".pin")){e.preventDefault();open(+e.target.closest(".pin").dataset.id)}});
-svg.addEventListener("click",e=>{const g=e.target.closest(".pin");if(g)open(+g.dataset.id)});
 document.getElementById("list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)open(+b.dataset.id)});
 document.getElementById("kinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){kind=b.dataset.k;render()}});
 document.getElementById("eras").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){era=b.dataset.e;render()}});
 document.getElementById("q").addEventListener("input",e=>{q=e.target.value.trim().toLocaleLowerCase("tr");drawMap();drawList()});
-document.querySelector(".views").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;view=b.dataset.v;document.querySelectorAll(".views button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawMap()});
+document.querySelector(".views").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;document.querySelectorAll(".views button").forEach(x=>x.setAttribute("aria-pressed",x===b));if(b.dataset.v==="me"){locate();return}map.flyToBounds(VIEWS[b.dataset.v],{duration:.6})});
+const msg=document.getElementById("mapmsg");
+function locate(){msg.textContent="Konumun aranıyor…";map.locate({setView:true,maxZoom:16})}
+map.on("locationfound",e=>{if(meMk)meMk.remove();meMk=L.marker(e.latlng,{icon:L.divIcon({className:"",html:'<span class="me"></span>',iconSize:[16,16],iconAnchor:[8,8]}),interactive:false}).addTo(map);msg.textContent="Mavi nokta senin konumun. En yakın numaraya dokun."});
+map.on("locationerror",()=>{msg.textContent="Konum alınamadı. Telefonun konum iznini açıp tekrar dene."});
 sheet.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b||sel==null)return;const s=b.dataset.t==="r"?route:done;s.has(sel)?s.delete(sel):s.add(sel);save();const id=sel;render();open(id)});
 render();
-const ro=new ResizeObserver(()=>drawMap());ro.observe(svg);
 try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
 </script>
