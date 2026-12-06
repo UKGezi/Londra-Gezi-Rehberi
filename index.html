@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Londra'nın Gizli Tarihi</title>
+<meta name="theme-color" content="#dc241f">
+<meta name="description" content="UK Gezi rehberi: Londra'nın ünlü ve gizli yerleri, tarihleriyle birlikte haritada.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bir rehberin cebindeki harita — net, sıcak, meraklandıran
+   IDEA: Londra metro haritasının kırmızı yuvarlağı + sokak atlası
+   PICTURE: stilize Thames haritası, numaralı kırmızı pinler
+   COLOUR and TYPE: beyaz zemin, metro kırmızısı #dc241f, nehir mavisi, park yeşili; Hanken Grotesk
+   LAYOUT: başlık, büyük harita, filtreler, liste; dokununca alttan açılan kart */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1620);--ink:light-dark(#14181f,#eef2f6);--mute:light-dark(#5b6470,#9aa7b5);--line:light-dark(#e3e7ec,#22303e);--red:#dc241f;--river:light-dark(#9cc3e6,#1f4f7a);--park:light-dark(#cfe8c4,#1d3a26);--land:light-dark(#f4f1ea,#15202b);--card:light-dark(#f6f7f9,#16212d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:12px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.roundel{width:44px;height:44px;flex:none}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:4px 0 0;color:var(--mute)}
+.stat{color:var(--mute);font-size:14px}
+.stat b{color:var(--ink);font-size:20px}
+</style>
+<header class="band">
+  <div class="brand">
+    <svg class="roundel" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#dc241f"/><path d="M60 330 C140 300 200 360 270 330 S400 300 452 325" fill="none" stroke="#9cc3e6" stroke-width="26" stroke-linecap="round"/><path d="M256 96c-62 0-110 48-110 108 0 82 110 196 110 196s110-114 110-196c0-60-48-108-110-108z" fill="#fff"/><circle cx="256" cy="204" r="44" fill="#0019a8"/></svg>
+    <div>
+      <h1>Londra'nın gizli tarihi</h1>
+      <p class="sub">UK Gezi · 26 yer, Roma'dan bugüne</p>
+    </div>
+  </div>
+  <div class="stat" id="stat"></div>
+</header>
+
+<style>
+.mapwrap{padding-top:0;padding-bottom:0}
+.map{position:relative;border-radius:18px;overflow:hidden;background:var(--land);border:1px solid var(--line);aspect-ratio:4/3;max-height:70vh;width:100%}
+.map svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.views{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.views button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pin{cursor:pointer}
+.pin circle{fill:var(--red);stroke:#fff}
+.pin.hidden circle{fill:#0019a8}
+.pin.done circle{fill:#7a8591}
+.pin text{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pin.sel circle{stroke:var(--ink)}
+.lbl{fill:var(--mute);font-style:italic;text-anchor:middle;pointer-events:none}
+.note{font-size:13px;color:var(--mute);margin:8px 2px 0}
+.key{display:inline-flex;align-items:center;gap:5px;margin-right:12px}
+.key i{width:12px;height:12px;border-radius:50%;display:inline-block}
+</style>
+<section class="band mapwrap">
+  <div class="views" role="group" aria-label="Harita görünümü">
+    <button data-v="all" aria-pressed="true">Tüm Londra</button>
+    <button data-v="city" aria-pressed="false">City ve Southwark</button>
+    <button data-v="west" aria-pressed="false">Westminster</button>
+  </div>
+  <div class="map">
+    <svg id="svg" role="img" aria-label="Londra haritası, yerler numaralı pinlerle"></svg>
+  </div>
+  <p class="note"><span class="key"><i style="background:#dc241f"></i>Ünlü</span><span class="key"><i style="background:#0019a8"></i>Gizli</span><span class="key"><i style="background:#7a8591"></i>Gittim</span> Stilize harita, ölçekli değildir. Yol tarifi için yerin kartındaki “Yol tarifi” düğmesini kullan.</p>
+</section>
+
+<style>
+.filters{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 15px;min-height:44px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.search{width:100%;font-size:16px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+</style>
+<section class="band filters">
+  <input class="search" id="q" type="search" placeholder="Yer, dönem ya da metro durağı ara" aria-label="Ara">
+  <div class="row" id="kinds"></div>
+  <div class="row" id="eras"></div>
+</section>
+
+<style>
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;padding-top:8px}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%}
+.num{width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800}
+.num.hidden{background:#0019a8}.num.done{background:#7a8591}
+.item h3{margin:0;font-size:17px;line-height:1.25}
+.meta{font-size:14px;color:var(--mute);margin-top:2px}
+.tags{font-size:13px;margin-top:6px;color:var(--red);font-weight:600}
+.empty{color:var(--mute);padding:24px 0}
+</style>
+<section class="band" style="padding-top:8px">
+  <div class="list" id="list"></div>
+</section>
+
+<style>
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,110%);width:min(600px,100%);max-height:78vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgb(0 0 0/.25);padding:20px 20px 28px;transition:transform .28s ease;z-index:10}
+.sheet.open{transform:translate(-50%,0)}
+.sheet h2{font-size:clamp(24px,5vw,32px);line-height:1.1;margin:6px 0 4px;text-wrap:balance;padding-right:48px}
+.close{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1}
+.year{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:3px 12px;font-weight:700;font-size:14px}
+.sheet p{margin:12px 0}
+.tip{background:var(--card);border-left:4px solid #0019a8;padding:10px 14px;border-radius:8px}
+.facts{font-size:15px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts a,.acts button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.acts a.go{background:var(--red);color:#fff;border-color:var(--red)}
+.acts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+footer{color:var(--mute);font-size:13px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="sh-title">
+  <button class="close" id="close" aria-label="Kapat">×</button>
+  <div id="sh-body"></div>
+</div>
+
+<footer class="band">Tarihler yaklaşık ve kaynaklara göre küçük farklılık gösterebilir. Açılış saatlerini ve bilet bilgisini gitmeden önce yerin kendi sitesinden kontrol edin.</footer>
+
+<script>
+{
+const ERAS=["Roma","Orta Çağ","Tudor ve Stuart","Gürcü dönemi","Viktorya dönemi","20. yüzyıl"];
+const P=[
+["Tower of London",51.5081,-0.0759,"u","Orta Çağ","1078","Fatih William, Londralıları korkutmak ve kenti kontrol etmek için Beyaz Kule'yi 1078'de yaptırmaya başladı. Yüzyıllar boyunca saray, hapishane ve idam yeri oldu; Henry VIII'in eşi Anne Boleyn burada idam edildi. Bugün Taç Mücevherleri burada sergileniyor.","Efsaneye göre kuzgunlar kaleyi terk ederse krallık çöker; bu yüzden her zaman en az altı kuzgun tutulur.","Tower Hill"],
+["Westminster Abbey",51.4993,-0.1273,"u","Orta Çağ","1245","Hükümdar Edward'ın kilisesi 1065'te kutsandı, 1066'dan beri neredeyse bütün İngiliz kralları burada taç giydi. Bugünkü Gotik yapıya 1245'te Henry III başladı. Newton ve Darwin gibi isimler burada gömülü.","Şairler Köşesi'nde Chaucer'dan Dickens'a kadar yazarların mezar ve anıtları var.","Westminster"],
+["Parlamento ve Big Ben",51.5007,-0.1246,"u","Viktorya dönemi","1859","Eski Westminster Sarayı 1834'te büyük bir yangında neredeyse tamamen yandı. Yerine Charles Barry ve Augustus Pugin bugünkü Neo-Gotik sarayı yaptı; saat kulesi 1859'da çalışmaya başladı.","Big Ben aslında kulenin değil içindeki büyük çanın adı; kule 2012'den beri Elizabeth Tower olarak anılıyor.","Westminster"],
+["St Paul's Katedrali",51.5138,-0.0984,"u","Tudor ve Stuart","1710","Eski katedral 1666 Büyük Londra Yangını'nda yandı. Christopher Wren'in tasarladığı yeni kubbeli katedral 1675'te başladı, 1710'da tamamlandı. 1940'taki Blitz bombardımanında dumanların içinde ayakta kalan fotoğrafı direnişin simgesi oldu.","Fısıltı Galerisi'nde duvara fısıldayan bir ses kubbenin öbür ucundan duyulur.","St Paul's"],
+["Tower Bridge",51.5055,-0.0754,"u","Viktorya dönemi","1894","Nehir trafiği bölünmesin diye açılır kapanır köprü olarak tasarlandı ve 1894'te açıldı. Gotik görünümlü kulelerin içinde çelik bir iskelet vardır.","Üst geçitte cam zeminden aşağıdaki trafiği izleyebilirsiniz.","Tower Hill"],
+["British Museum",51.5194,-0.1270,"u","Gürcü dönemi","1753","Doktor Hans Sloane'un koleksiyonuyla 1753'te kuruldu, 1759'da halka açıldı. Dünyanın ilk ulusal halk müzelerinden biridir.","Giriş ücretsizdir; Rosetta Taşı'nı sabah erken saatte görmek kalabalıktan kurtarır.","Tottenham Court Road"],
+["Buckingham Sarayı",51.5014,-0.1419,"u","Gürcü dönemi","1761","1703'te Buckingham Dükü için yapılan konağı Kral George III 1761'de satın aldı. Kraliçe Victoria 1837'de buraya taşınan ilk hükümdar oldu.","Nöbet değişimi belirli günlerde yapılır; programı gitmeden kontrol edin.","Green Park"],
+["Trafalgar Meydanı",51.5080,-0.1281,"u","Viktorya dönemi","1843","1805 Trafalgar Deniz Savaşı'nın anısına düzenlendi; Amiral Nelson'ın sütunu 1843'te dikildi.","Meydanın köşesindeki 'Dördüncü Kaide'de değişen çağdaş sanat eserleri sergilenir.","Charing Cross"],
+["Shakespeare's Globe",51.5081,-0.0972,"u","Tudor ve Stuart","1599","Shakespeare'in tiyatro topluluğu ilk Globe'u 1599'da yaptı; 1613'te bir gösteri sırasında yandı. Bugünkü yeniden yapım 1997'de, aslının birkaç yüz metre yakınında açıldı.","Sahnenin önünde ayakta izlenen 'yard' biletleri en ucuz ve en eğlenceli seçenektir.","Blackfriars"],
+["Churchill War Rooms",51.5021,-0.1291,"u","20. yüzyıl","1939","II. Dünya Savaşı boyunca Churchill ve kabinesi bu yeraltı sığınağından savaşı yönetti. 1945'te ışıklar kapatılıp kapı kilitlendi; haritalar hâlâ bırakıldığı gibi duruyor.","Kalabalık olur; önceden bilet almak iyi fikir.","Westminster"],
+["Roma Surları",51.5098,-0.0770,"h","Roma","~200","Romalılar Londinium'u yaklaşık MS 190–225 arasında taş surlarla çevirdi. En iyi korunan parça Tower Hill metrosunun hemen yanında; alt kısımlar Roma, üst kısımlar Orta Çağ.","Ücretsiz, 7/24 görülebilir; Tower of London'a giderken iki dakikalık sapma.","Tower Hill"],
+["London Mithraeum",51.5123,-0.0907,"h","Roma","~240","Roma askerlerinin gizemli Mitras kültüne ait tapınak, MS 240 civarında yapıldı. 1954'te bir inşaat kazısında bulundu ve 2017'den beri bir ofis binasının altında ışık-ses düzeniyle sergileniyor.","Giriş ücretsizdir, önceden yer ayırtmak önerilir.","Bank"],
+["London Stone",51.5114,-0.0905,"h","Orta Çağ","~1100","Kökeni bilinmeyen bir kireçtaşı parçası; ilk kez 1100'ler civarında kayıtlara geçti. Bir efsaneye göre taş korundukça Londra da ayakta kalır.","111 Cannon Street'te, sokaktan cam bir vitrin içinde görülür. Çoğu kişi önünden fark etmeden geçer.","Cannon Street"],
+["St Dunstan in the East",51.5097,-0.0832,"h","20. yüzyıl","1941","Yaklaşık 1100'den kalma kilise 1941'deki Blitz bombardımanında ağır hasar gördü. Yıkılmak yerine harabelerin içine bir bahçe yapıldı ve 1971'de halka açıldı.","Sarmaşıklı pencereler fotoğraf ve vlog için Londra'nın en romantik köşelerinden.","Monument"],
+["Leadenhall Market",51.5128,-0.0835,"h","Viktorya dönemi","1881","Burası Roma Londrası'nın forumunun olduğu yerdir; 14. yüzyıldan beri pazar yeri. Bugünkü renkli cam ve demir çatı 1881'de Horace Jones tarafından yapıldı.","Hafta içi öğlen kalabalık ve canlı, hafta sonu çoğu dükkân kapalı.","Monument"],
+["Ye Olde Cheshire Cheese",51.5143,-0.1066,"h","Tudor ve Stuart","1667","1666 Büyük Yangını'ndan hemen sonra, 1667'de yeniden yapılan bir meyhane. Charles Dickens ve Samuel Johnson'ın uğrak yeri olduğu söylenir.","Girişi dar bir ara sokaktan; içerisi labirent gibi, mahzen salonları ışıksız ve atmosferik.","Blackfriars"],
+["Postman's Park",51.5170,-0.0981,"h","Viktorya dönemi","1900","Ressam G. F. Watts'ın fikriyle 1900'de açılan anıt: başkalarını kurtarırken ölen sıradan insanlar için seramik plaketler.","Her plaketin hikâyesi kısa ama çok dokunaklı; sessiz bir mola için ideal.","St Paul's"],
+["St Bartholomew the Great",51.5188,-0.1000,"h","Orta Çağ","1123","1123'te kurulan bu kilise, Londra'nın ayakta kalan en eski kiliselerinden biri. Normal dönem kalın sütunları kentin en eski iç mekânlarından.","Smithfield Market'in yanında; yarı ahşap Tudor kapısından girilir.","Barbican"],
+["Temple Church",51.5130,-0.1100,"h","Orta Çağ","1185","Tapınak Şövalyeleri'nin 1185'te kutsanan yuvarlak kilisesi, Kudüs'teki Kutsal Kabir Kilisesi'ni örnek alır. Zemindeki şövalye heykelleri 13. yüzyıldan.","Hukukçuların yaşadığı sessiz Inner Temple avlularından geçerek gidin; kalabalık caddeden bir anda çıkarsınız.","Temple"],
+["Sir John Soane Müzesi",51.5170,-0.1174,"h","Gürcü dönemi","1833","Mimar John Soane'un evi, 1833'te çıkan bir yasayla öldüğü gibi korunmak üzere müze yapıldı. Antik heykeller, Mısır lahdi ve gizli duvar panelleriyle dolu.","Girişi ücretsiz; içerisi küçük olduğu için kapıda kısa bir sıra olabilir.","Holborn"],
+["Highgate Mezarlığı",51.5670,-0.1470,"h","Viktorya dönemi","1839","1839'da açılan Viktorya dönemi mezarlığı; gotik mezarlar ve sarmaşıklı yollarıyla ünlü. Karl Marx'ın mezarı doğu bölümünde.","Biletli; batı bölümü yalnızca rehberli turla gezilebilir.","Archway"],
+["Royal Observatory",51.4769,-0.0005,"u","Tudor ve Stuart","1675","Kral Charles II tarafından 1675'te kuruldu. 1884'te başlangıç meridyeni olarak seçildi; burada bir ayağınız doğu, bir ayağınız batı yarıkürede durur.","Greenwich Park'ın tepesinden Londra silüeti manzarası ücretsiz.","Cutty Sark (DLR)"],
+["Abbey Road Yaya Geçidi",51.5320,-0.1779,"h","20. yüzyıl","1969","Ünlü stüdyonun önündeki bu yaya geçidi, 1969'da çekilen bir albüm kapağıyla dünyaca tanındı ve 2010'da koruma altına alındı.","Gerçek bir yol; fotoğraf çekerken trafiğe dikkat edin.","St John's Wood"],
+["Winchester Sarayı Kalıntısı",51.5071,-0.0919,"h","Orta Çağ","1100'ler","Winchester piskoposlarının 12. yüzyıldan kalma sarayının kalıntısı. Büyük salonun 14. yüzyıldan kalma gül penceresi hâlâ duvarda duruyor.","Borough Market'e yürürken Clink Street'te, sokaktan ücretsiz görülür.","London Bridge"],
+["Fournier Street",51.5195,-0.0725,"h","Gürcü dönemi","1720'ler","1720'lerde yapılan bu evlerde Fransa'dan kaçan Huguenot ipek dokumacıları yaşadı. Köşedeki bina 1743'te Huguenot kilisesi olarak yapıldı, sonra sinagog, bugün cami oldu.","Çatı katlarındaki geniş pencereler dokuma tezgâhlarına ışık alsın diye yapılmış.","Liverpool Street"],
+["Battersea Power Station",51.4817,-0.1445,"u","20. yüzyıl","1933","Kırmızı telefon kulübesini de tasarlayan Giles Gilbert Scott'un katkısıyla iki aşamada (1929–1955) yapıldı. 1983'te kapandı, 2022'de alışveriş ve yaşam alanı olarak yeniden açıldı.","Bacadaki asansörle (Lift 109) tepeye çıkıp manzarayı izleyebilirsiniz.","Battersea Power Station"]
+].map((a,i)=>({id:i+1,name:a[0],lat:a[1],lng:a[2],kind:a[3],era:a[4],year:a[5],text:a[6],tip:a[7],tube:a[8]}));
+
+const X0=-0.195,X1=0.015,Y0=51.465,Y1=51.575,K=0.622,S=1000/((X1-X0)*K);
+const px=l=>(l-X0)*K*S, py=l=>(Y1-l)*S;
+const VIEWS={all:[Y0,Y1,X0,X1],city:[51.503,51.522,-0.115,-0.066],west:[51.493,51.522,-0.150,-0.108]};
+const RIVER=[[51.474,-0.195],[51.480,-0.183],[51.482,-0.170],[51.484,-0.150],[51.487,-0.133],[51.488,-0.124],[51.495,-0.1215],[51.501,-0.1225],[51.507,-0.120],[51.509,-0.112],[51.5097,-0.104],[51.5087,-0.094],[51.5079,-0.0877],[51.5055,-0.0754],[51.5045,-0.065],[51.507,-0.050],[51.508,-0.036],[51.504,-0.025],[51.495,-0.024],[51.486,-0.016],[51.484,-0.006],[51.489,0.003],[51.499,0.006],[51.507,0.004],[51.510,0.012]];
+const PARKS=[[51.502,51.512,-0.188,-0.152,"Hyde Park"],[51.521,51.535,-0.162,-0.145,"Regent's Park"],[51.500,51.505,-0.147,-0.130,""],[51.470,51.479,-0.006,0.006,"Greenwich Park"],[51.475,51.482,-0.165,-0.152,""],[51.553,51.572,-0.175,-0.148,"Hampstead Heath"]];
+
+let store={};try{store=JSON.parse(localStorage.getItem("lgt")||"{}")}catch(e){}
+const route=new Set(store.r||[]),done=new Set(store.d||[]);
+const save=()=>{try{localStorage.setItem("lgt",JSON.stringify({r:[...route],d:[...done]}))}catch(e){}};
+let kind="all",era="all",q="",view="all",sel=null;
+
+const svg=document.getElementById("svg");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cls=p=>(done.has(p.id)?"done":p.kind==="h"?"hidden":"");
+function vb(){const[a,b,c,d]=VIEWS[view];return[px(c),py(b),px(d)-px(c),py(a)-py(b)]}
+function match(p){
+  if(kind==="u"&&p.kind!=="u")return false;
+  if(kind==="h"&&p.kind!=="h")return false;
+  if(kind==="r"&&!route.has(p.id))return false;
+  if(era!=="all"&&p.era!==era)return false;
+  if(q){const t=(p.name+" "+p.era+" "+p.tube+" "+p.text).toLocaleLowerCase("tr");if(!t.includes(q))return false}
+  return true;
+}
+function drawMap(){
+  const[x,y,w,h]=vb(),k=Math.max(w/(svg.clientWidth||600),h/(svg.clientHeight||450)),r=Math.min(13*k,w*0.03),fs=12*k;
+  svg.setAttribute("viewBox",`${x} ${y} ${w} ${h}`);
+  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
+  const river=RIVER.map((p,i)=>(i?"L":"M")+px(p[1]).toFixed(1)+" "+py(p[0]).toFixed(1)).join(" ");
+  const parks=PARKS.map(p=>{const x1=px(p[2]),y1=py(p[1]),pw=px(p[3])-x1,ph=py(p[0])-y1;return `<rect x="${x1}" y="${y1}" width="${pw}" height="${ph}" rx="${Math.min(pw,ph)/3}" fill="var(--park)"/>`+(p[4]?`<text class="lbl" x="${x1+pw/2}" y="${y1+ph/2}" font-size="${fs}">${p[4]}</text>`:"")}).join("");
+  const vis=P.filter(match).map(p=>({p,x:px(p.lng),y:py(p.lat)}));
+  for(let it=0;it<30;it++)for(let i=0;i<vis.length;i++)for(let j=i+1;j<vis.length;j++){const A=vis[i],B=vis[j];let dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy),m=r*2.15;if(d<m){if(d<1e-6){dx=1;dy=0;d=1}const f=(m-d)/2/d;A.x-=dx*f;A.y-=dy*f;B.x+=dx*f;B.y+=dy*f}}
+  const pins=vis.map(({p,x:cx,y:cy})=>`<g class="pin ${cls(p)} ${sel===p.id?"sel":""}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)}"><circle cx="${cx}" cy="${cy}" r="${sel===p.id?r*1.2:r}" stroke-width="${r*0.22}"/><text x="${cx}" y="${cy}" font-size="${r*1.05}">${p.id}</text></g>`).join("");
+  svg.innerHTML=`<rect x="${x-w}" y="${y-h}" width="${w*3}" height="${h*3}" fill="var(--land)"/>${parks}<path d="${river}" fill="none" stroke="var(--river)" stroke-width="${Math.max(9,w*0.016)}" stroke-linecap="round" stroke-linejoin="round"/><text class="lbl" x="${px(-0.158)}" y="${py(51.4805)}" font-size="${fs}">Thames</text>${pins}`;
+}
+function drawList(){
+  const items=P.filter(match);
+  document.getElementById("list").innerHTML=items.length?items.map(p=>`<button class="item" data-id="${p.id}"><span class="num ${cls(p)}">${p.id}</span><span><h3>${esc(p.name)}</h3><div class="meta">${esc(p.era)} · ${esc(p.year)} · ${esc(p.tube)}</div><div class="tags">${p.kind==="h"?"Gizli köşe":"Ünlü simge"}${route.has(p.id)?" · Rotamda":""}${done.has(p.id)?" · Gittim":""}</div></span></button>`).join(""):`<p class="empty">Bu filtrelerle yer bulunamadı.${kind==="r"?" Bir yerin kartından “Rotama ekle”ye dokunarak rotanı oluştur.":""}</p>`;
+  document.getElementById("stat").innerHTML=`<b>${done.size}</b>/${P.length} yer gezildi · rotada <b>${route.size}</b>`;
+}
+function chips(){
+  const K=[["all","Hepsi"],["u","Ünlü simgeler"],["h","Gizli köşeler"],["r","Rotam"]];
+  document.getElementById("kinds").innerHTML=K.map(k=>`<button class="chip" data-k="${k[0]}" aria-pressed="${kind===k[0]}">${k[1]}${k[0]==="r"?` (${route.size})`:""}</button>`).join("");
+  document.getElementById("eras").innerHTML=[["all","Tüm dönemler"],...ERAS.map(e=>[e,e])].map(e=>`<button class="chip" data-e="${e[0]}" aria-pressed="${era===e[0]}">${e[1]}</button>`).join("");
+}
+function render(){chips();drawMap();drawList()}
+const sheet=document.getElementById("sheet");
+function open(id){
+  sel=id;const p=P.find(x=>x.id===id);
+  const maps=`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking`;
+  document.getElementById("sh-body").innerHTML=`<span class="year">${esc(p.year)}</span> <span class="facts">${esc(p.era)} · ${p.kind==="h"?"Gizli köşe":"Ünlü simge"}</span><h2 id="sh-title">${p.id}. ${esc(p.name)}</h2><p>${esc(p.text)}</p><p class="tip"><b>İpucu:</b> ${esc(p.tip)}</p><div class="facts">En yakın durak: <b>${esc(p.tube)}</b></div><div class="acts"><a class="go" href="${maps}" target="_blank" rel="noopener">Yol tarifi</a><button data-t="r" aria-pressed="${route.has(id)}">${route.has(id)?"Rotamda ✓":"Rotama ekle"}</button><button data-t="d" aria-pressed="${done.has(id)}">${done.has(id)?"Gittim ✓":"Gittim"}</button></div>`;
+  sheet.classList.add("open");drawMap();
+}
+function close(){sheet.classList.remove("open");sel=null;drawMap()}
+document.getElementById("close").onclick=close;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close();if((e.key==="Enter"||e.key===" ")&&e.target.closest&&e.target.closest(".pin")){e.preventDefault();open(+e.target.closest(".pin").dataset.id)}});
+svg.addEventListener("click",e=>{const g=e.target.closest(".pin");if(g)open(+g.dataset.id)});
+document.getElementById("list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b)open(+b.dataset.id)});
+document.getElementById("kinds").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){kind=b.dataset.k;render()}});
+document.getElementById("eras").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(b){era=b.dataset.e;render()}});
+document.getElementById("q").addEventListener("input",e=>{q=e.target.value.trim().toLocaleLowerCase("tr");drawMap();drawList()});
+document.querySelector(".views").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;view=b.dataset.v;document.querySelectorAll(".views button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawMap()});
+sheet.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b||sel==null)return;const s=b.dataset.t==="r"?route:done;s.has(sel)?s.delete(sel):s.add(sel);save();const id=sel;render();open(id)});
+render();
+const ro=new ResizeObserver(()=>drawMap());ro.observe(svg);
+try{if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

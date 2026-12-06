@@ -1,0 +1,17 @@
+GİZLİ LONDRA – UYGULAMAYI YAYINLAMA (telefondan yapılabilir)
+
+1) github.com'da ücretsiz hesap aç.
+2) Sağ üstteki "+" > "New repository". Adı: gizli-londra. "Public" seçili kalsın > "Create repository".
+3) "uploading an existing file" bağlantısına dokun. Zip'ten çıkan dosyaların HEPSİNİ seç
+   (index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, apple-touch-icon.png) > "Commit changes".
+4) Depoda "Settings" > "Pages". "Branch" altında "main" ve "/ (root)" seç > "Save".
+5) 1-2 dakika sonra adresin hazır olur:  https://KULLANICIADIN.github.io/gizli-londra/
+
+MİSAFİRLER NASIL YÜKLER
+Android: Linki Chrome'da açar > ⋮ menüsü > "Uygulamayı yükle" (ya da "Ana ekrana ekle").
+iPhone: Linki Safari'de açar > Paylaş > "Ana Ekrana Ekle".
+Bir kez açıldıktan sonra internet olmadan da çalışır (yol tarifi hariç).
+
+GÜNCELLEME
+Claude'a değişikliği söyle, yeni index.html'i al, GitHub'da aynı dosyanın üstüne yükle.
+sw.js içindeki "gizli-londra-v1" yazısını v2, v3... diye bir artır ki telefonlar yeni sürümü alsın.
